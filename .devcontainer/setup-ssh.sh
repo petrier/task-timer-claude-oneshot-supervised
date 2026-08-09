@@ -32,9 +32,15 @@ EOF
 chmod 600 "$SSH_CONFIG"
 
 # Point SSH to our config file via environment (added to .zshrc and .bashrc)
-EXPORT_LINE='export GIT_SSH_COMMAND="ssh -F /home/node/.ssh-keys/config"'
-grep -qxF "$EXPORT_LINE" /home/node/.zshrc 2>/dev/null || echo "$EXPORT_LINE" >> /home/node/.zshrc
-grep -qxF "$EXPORT_LINE" /home/node/.bashrc 2>/dev/null || echo "$EXPORT_LINE" >> /home/node/.bashrc
+EXPORT_SSH='export GIT_SSH_COMMAND="ssh -F /home/node/.ssh-keys/config"'
+EXPORT_GIT='export GIT_CONFIG_GLOBAL=/home/node/.gitconfig-local'
+for RC in /home/node/.zshrc /home/node/.bashrc; do
+    grep -qxF "$EXPORT_SSH" "$RC" 2>/dev/null || echo "$EXPORT_SSH" >> "$RC"
+    grep -qxF "$EXPORT_GIT" "$RC" 2>/dev/null || echo "$EXPORT_GIT" >> "$RC"
+done
+
+# Set up writable git config with safe.directory for the workspace
+git config --file /home/node/.gitconfig-local --add safe.directory /workspace
 
 # Verify the key loads
 if ssh-keygen -l -f "$USABLE_KEY" > /dev/null 2>&1; then

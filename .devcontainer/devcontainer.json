@@ -47,7 +47,9 @@
 	"containerEnv": {
 		"NODE_OPTIONS": "--max-old-space-size=4096",
 		"CLAUDE_CONFIG_DIR": "/home/node/.claude",
-		"POWERLEVEL9K_DISABLE_GITSTATUS": "true"
+		"POWERLEVEL9K_DISABLE_GITSTATUS": "true",
+		"GIT_CONFIG_GLOBAL": "/home/node/.gitconfig-local",
+		"GIT_SSH_COMMAND": "ssh -F /home/node/.ssh-keys/config"
 	},
 	"workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
 	"workspaceFolder": "/workspace",
