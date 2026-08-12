@@ -123,6 +123,8 @@ def delete_task(conn, task_id):
 def _write_segment(conn, task, now):
     """Persist the in-progress stretch of `task` as a completed segment."""
     started = from_iso(task["running_since"])
+    # Floored, matching the clock the user was watching: stopping at a display of
+    # 00:00:02 saves 2s, never 3.
     duration = max(0, int((now - started).total_seconds()))
     conn.execute(
         "INSERT INTO time_segments (task_id, start_time, end_time, duration_seconds)"

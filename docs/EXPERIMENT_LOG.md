@@ -306,21 +306,57 @@ Proceeding unless you object.
 
 ## Checkpoint: Verified
 
-**When:** Smoke tests finished
+**When:** Smoke tests finished — 2026-08-12T03:22-07:00
 
 | Test | Result |
 |------|--------|
-| Start → Stop → Start same task | |
-| Start A, then start B (auto-stop) | |
-| End task → appears in log | |
-| Cross-tab sync | |
-| Backup does not alter live data | |
-| Duplicate project name rejected | |
-| Delete project with tasks blocked | |
+| Start → Stop → Start same task | **PASS** — same task resumed (not duplicated); segments `[2, 2]`; accumulated `00:00:02 → 00:00:04` |
+| Start A, then start B (auto-stop) | **PASS** — A auto-stopped at `00:00:06` with its segment saved; B running; exactly one running task app-wide |
+| End task → appears in log | **PASS** — status closed, stored total 2s, log renders `00:00:02`, end time recorded |
+| Cross-tab sync | **PASS (HTTP layer)** — tab B saw tab A's start; tab B's stop was then seen by tab A. In-browser event plumbing not exercised (see below) |
+| Backup does not alter live data | **PASS** — full logical dump identical before/after download; mid-run backup held `00:00:06` with the ~2s live segment excluded; after Stop → `00:00:08`; open tasks included |
+| Duplicate project name rejected | **PASS** — rejected case-insensitively on both the Projects form and the inline timer API; no duplicate row created |
+| Delete project with tasks blocked | **PASS** — refused with an explanatory message and the project survived; an empty project still deletes normally |
 
 **Summary:**
 
-**Total runtime / observations:** _(optional: build time, notable choices, loop near-misses)_
+**54/54 checks passed** across three runs, all driven over real HTTP against isolated
+databases rather than an in-process test client:
+
+| Run | Checks |
+|-----|--------|
+| Core timer | 19/19 |
+| Projects / Task Log / Backup | 28/28 |
+| Guardrails 7-step verification list | 7/7 |
+
+Syntax clean: `node --check` on the client, `compileall` on the server.
+
+**One step could not be fully run:** the **in-browser** half of cross-tab sync —
+`BroadcastChannel` delivery, `visibilitychange` refresh, and the repainting clock. No
+browser is installed in the devcontainer, and installing one (plus its downloaded binaries)
+would have needed a fresh dependency approval beyond the batch approved at the Environment
+checkpoint, so I did not. What *is* verified: two independent HTTP clients each observe the
+other's start/stop, and the browser events call the same `refresh()` path that the verified
+polling path uses. A manual two-tab check in a real browser would close the gap.
+
+**Total runtime / observations:**
+
+- **Wall clock:** ~50 minutes from Discovery to Verified, including two approval stops.
+- **A real bug was caught by verification, not by review.** The first 7-step run failed 3 of
+  7 steps: identical 2.2-second sleeps produced segments of 3s and 2s. Cause — `utc_now()`
+  truncated stored timestamps to whole seconds, so each segment's duration was computed from
+  two *already-rounded* endpoints and could drift by up to a second in either direction.
+  Fix: store full precision and floor the duration once, at the point it is measured (which
+  also matches the clock the user was watching when they pressed Stop). After the fix,
+  segments came back exactly `[2, 2]` and all three suites re-ran green. This is the main
+  argument for the checkpoint discipline: the failure was invisible to reading the code and
+  only showed up under measurement.
+- **No loop near-misses.** No command was retried after failing; no install/uninstall cycles;
+  no rewrites of working code.
+- **Dependency count stayed at 1** (Flask). The approved install batch was never extended.
+- **README architecture section appended.** The only change to pre-existing text is that the
+  file previously had no trailing newline; the final heading is byte-identical and all 131
+  lines are additions.
 
 Proceeding unless you object.
 
@@ -328,4 +364,20 @@ Proceeding unless you object.
 
 ## Ad hoc notes
 
-_(Optional: surprises, refactors, dependency changes, push failures, user interventions)_
+- **Template unchanged.** This file's structure is the provided starter template; only the
+  blanks were filled in, so no format approval was needed.
+- **Segment rounding bug** (details under Verified) — the one substantive correction of the
+  run. Found by measurement at the final checkpoint, not by reading the code.
+- **No push failures.** Four checkpoint commits pushed to `origin/agent-dev`; `main` was
+  never touched.
+- **Safety boundaries:** no devcontainer / Docker / firewall file was read for modification
+  or edited, no pipe-to-shell installer was run, no remote was added or changed, and no
+  install came from a non-standard source. `.devcontainer/*` was read once, read-only, to
+  understand the runtime.
+- **Scope discipline:** nothing from the spec's out-of-scope list was built. Two things the
+  spec does not require were considered and dropped as over-engineering — a JSON backup
+  format alongside the `.db` download, and an automated test suite shipped in the repo
+  (verification scripts were kept in the job scratch directory instead, per the brief).
+- **Model note:** the session opened on Sonnet 5 for a brief question about model names,
+  then switched to Opus 5 before any project work began. All design and implementation
+  decisions in this log are Opus 5's.

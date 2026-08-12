@@ -3,8 +3,7 @@
 > Agent-authored per `docs/AGENT_GUARDRAILS.md` step 5. Records the stack chosen for the
 > greenfield build, why it was chosen, what gets installed, and how to run the app.
 
-**Status:** proposed at the Stack checkpoint (2026-08-12). Installed versions are filled in
-at the Environment checkpoint once the batch actually runs.
+**Status:** approved and implemented (2026-08-12). Installed versions recorded in §6.
 
 ---
 
@@ -183,11 +182,12 @@ consistent with the spec's single-user, trusted-environment scope.
 
 ## 6. Installed versions
 
-_Filled in at the Environment checkpoint after the install batch runs._
+Resolved by pip and pinned in `requirements.txt`: Flask 3.1.3, Werkzeug 3.1.8, Jinja2 3.1.6,
+click 8.4.2, itsdangerous 2.2.0, blinker 1.9.0, MarkupSafe 3.0.3.
 
 | Component | Version | How obtained |
 |-----------|---------|--------------|
 | Python | 3.11.2 | preinstalled in devcontainer image |
 | SQLite | 3.40.1 | stdlib `sqlite3`, preinstalled |
 | pip | 23.0.1 | preinstalled |
-| Flask | _pending_ | PyPI, into `.venv/` |
+| Flask | 3.1.3 | PyPI, into `.venv/` |

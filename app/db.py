@@ -88,8 +88,14 @@ def init_db(app):
 
 
 def utc_now():
-    """Timestamps are stored as UTC ISO-8601 so durations stay correct across DST."""
-    return datetime.now(timezone.utc).replace(microsecond=0)
+    """Timestamps are stored as UTC ISO-8601 so durations stay correct across DST.
+
+    Full precision is kept on purpose. Rounding to whole seconds here would compute
+    each segment from two already-rounded endpoints, so a 2.2s segment could be saved
+    as 3s. Durations are floored once, at the point they are measured; display is
+    formatted to the second separately.
+    """
+    return datetime.now(timezone.utc)
 
 
 def to_iso(dt):

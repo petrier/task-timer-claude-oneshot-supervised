@@ -27,3 +27,133 @@ This commit includes the foundation of all instructions for the  agent.
 
 
 ## Agent process results, description of app functionality and architecture
+
+## Architecture & Design Choices
+
+_Appended by the agent after the Verified checkpoint. Everything above this line is the
+original brief and is unmodified._
+
+### What was built
+
+A local, single-user time tracker implementing all four areas of
+`docs/FUNCTIONAL_SPEC.md`: **Timer**, **Projects**, **Task Log**, and **Backup**. It runs
+as one process on `127.0.0.1:5000` with no accounts, no network services, and no cloud
+dependency.
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py          # → http://127.0.0.1:5000
+```
+
+### Stack, and why
+
+| Layer | Choice |
+|-------|--------|
+| Runtime | Python 3.11 (preinstalled in the devcontainer) |
+| Web framework | Flask 3.1.3 — the **only** third-party runtime dependency |
+| Database | SQLite via the standard-library `sqlite3` module |
+| Views | Server-rendered Jinja templates |
+| Timer client | ~250 lines of vanilla JS; no framework, no bundler, no build step |
+
+The stack was chosen autonomously (the brief fixed nothing). The reasoning, including why
+Node was considered and set aside, is in `docs/STACK.md`; the short version is that the
+spec's shape — multi-page navigation, query-param sorting, confirmation flows, flash
+feedback, redirect-on-missing-project — is what a server-rendered app is smallest at, and
+that SQLite makes the spec's backup and restore rules true almost by construction.
+
+### The decision everything else follows from
+
+The spec's hardest requirement is not any individual screen. It is that **timer state must
+be server-side truth**:
+
+- at most one task may run *across the entire application* (§2.4)
+- starting a task auto-stops whatever was running and saves its segment (§4.2, §4.7)
+- a task still marked running survives a page reload and resumes with a live clock (§4.9)
+- changes in one tab appear in others (§4.8)
+
+None of that can live in a browser tab. So the server owns the timer, and the browser is a
+renderer. Three consequences shaped the code:
+
+**1. The in-progress segment is deliberately not a row.** While a task runs, its elapsed
+time exists only as `tasks.running_since`. A `time_segments` row is written *only* on Stop,
+auto-stop, or End. This single choice satisfies several spec rules at once: time is
+persisted per segment rather than continuously (§2.4), a running task can be restored after
+a refresh because `running_since` outlived the tab (§4.9), and a backup taken mid-run
+excludes the live segment (§7.2) without the backup code containing any special case for it.
+
+**2. Single-active-timer is enforced by the database, not by application code.** `tasks`
+carries a virtual generated column that is `1` exactly when `running_since IS NOT NULL`,
+with a unique index over it. Since SQLite treats `NULL`s as distinct, any number of stopped
+tasks coexist while a *second* running task is rejected by the storage engine itself. A bug
+in the Python layer cannot produce two running timers. Start/stop/auto-stop additionally run
+inside a `BEGIN IMMEDIATE` transaction, so two rapid starts serialize instead of racing.
+
+**3. Clocks are drawn from server time.** `/api/state` returns `server_now`; the client
+measures its offset and renders elapsed time from that. A skewed browser clock therefore
+cannot make the displayed time disagree with what was persisted.
+
+### Key files
+
+| Path | Role |
+|------|------|
+| `run.py` | Entry point; binds loopback only |
+| `app/__init__.py` | App factory, blueprint registration, Jinja filters |
+| `app/db.py` | Connection handling and schema, including the single-running-task index |
+| `app/timing.py` | **All** timer business rules — start/resume, stop, auto-stop, end, deletion guards, duration formatting |
+| `app/views/timer.py` | Timer page and its JSON API |
+| `app/views/projects.py` | Project list, creation, delete-when-empty |
+| `app/views/tasklog.py` | Global and per-project logs, task deletion |
+| `app/views/backup.py` | Consistent snapshot download |
+| `app/static/timer.js` | Timer client: rows, clocks, cross-tab sync |
+| `data/timer.db` | Runtime database (gitignored; never committed) |
+
+Every rule that changes state over time lives in `app/timing.py` rather than being spread
+across views, so the invariants can be read in one place.
+
+### Notable decisions and trade-offs
+
+- **Mutations return the full timer state.** Each of `/api/start|stop|end` responds with a
+  complete snapshot that the client applies wholesale, rather than patching local state.
+  Slightly more data per request, in exchange for a client that cannot drift out of sync.
+- **Cross-tab sync is layered.** A `BroadcastChannel` gives instant propagation between
+  tabs, a 5-second poll is the backstop if it is unavailable, and `visibilitychange`
+  refreshes a tab returning from the background. The poll alone would satisfy the spec; the
+  channel is what makes it feel immediate.
+- **Backup is the database file itself.** `sqlite3.Connection.backup()` snapshots a live
+  database without writing to the source, which is what makes "download must not modify
+  live data" a property of the standard library rather than of my code. It also makes the
+  spec's manual restore (§7.3) literally a file swap. The trade-off is that the backup is
+  binary rather than human-readable JSON.
+- **Timestamps are stored UTC at full precision, displayed local to the second.** An early
+  version truncated stored timestamps to whole seconds; verification caught that this
+  computed each segment from two rounded endpoints, so a 2.2-second segment could be saved
+  as 3 seconds. Durations are now floored once, at the point of measurement, which also
+  matches the clock the user was watching when they pressed Stop.
+- **Project names are unique case-insensitively**, enforced by a database index rather than
+  a read-then-write check, so two tabs submitting the same name cannot both succeed. Task
+  reuse (same project + same name + still open) matches case-insensitively for the same
+  reason.
+- **Removing a timer row hides it for that view only.** The hidden set is kept in memory,
+  not persisted, so a reload restores every open task — which is what §4.9 asks for.
+- **No ORM and no frontend framework.** Three tables and one dynamic screen did not justify
+  either; both would have added abstraction without removing work.
+
+### Verification
+
+Verified by driving a real HTTP server against isolated databases — 54 checks, all passing:
+19 on core timer behavior, 28 across Projects / Task Log / Backup, and the guardrails'
+7-step verification list. Results are recorded in `docs/EXPERIMENT_LOG.md`.
+
+One item could not be fully exercised: the **in-browser** half of cross-tab sync
+(`BroadcastChannel` delivery, `visibilitychange`, the repainting clock). No browser is
+installed in the devcontainer and adding one would have required a new dependency approval.
+The server-side half is verified — two independent clients each observe the other's
+start/stop — and the browser events trigger the same `refresh()` path that the verified
+polling path uses. Confirming it end to end needs a manual two-tab check in a browser.
+
+### Scope
+
+Deliberately not built, per the spec's out-of-scope list: authentication, multi-user
+support, cloud sync, reporting or export beyond raw backup, editing recorded times, and
+production hardening for network exposure. The app assumes a trusted single-user machine.
