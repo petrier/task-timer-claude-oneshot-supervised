@@ -222,13 +222,34 @@ Proceeding unless you object.
 
 ## Checkpoint: Core timer
 
-**When:** Start / stop / segment persistence working
+**When:** Start / stop / segment persistence working — 2026-08-12T03:10-07:00
 
-**Verified:**
+**Verified:** 19/19 checks passed, driven over **real HTTP** against an isolated database
+(server on port 5055, temp DB) rather than through an in-process test client — so routing,
+JSON handling, and transactions are all exercised the way a browser exercises them.
 
-**About to:**
+| Area | Checks |
+|------|--------|
+| Start → Stop → Start same task | running state set/cleared; segment persisted (~2s); **same task resumed, not duplicated**; segments accumulate across cycles (~4s) |
+| Start A → Start B | A auto-stopped, A's segment saved (~6s), B running, **exactly one task running app-wide** |
+| Cross-client | an independent HTTP client immediately sees B running |
+| Reload | running task still marked running when state is re-read from storage; paused task still open and restorable |
+| End task | task leaves the open list; response binds no task, so the row resets |
+| Validation | start without name / without project, duplicate project name (case-insensitive), empty project name — all rejected with 400 + message |
+
+Elapsed times came back as exactly 2s / 4s / 6s against 2.2s sleeps, so segment durations
+are being computed and summed correctly, not approximated.
+
+**About to:** Verify the remaining three areas (Projects, Task Log, Backup) end to end,
+then post the Complete checkpoint with a commit and push.
 
 **Notes:**
+
+- "Cross-client" here is the server-side half of spec §4.8: any number of clients reading
+  the same authoritative state. The browser half (BroadcastChannel + poll +
+  `visibilitychange`) needs a real browser and is covered at the Verified checkpoint.
+- Test script lives outside the repo (job scratch dir) — the guardrails call for manual
+  smoke tests, so it is a verification aid, not a test suite shipped with the app.
 
 Proceeding unless you object.
 
@@ -236,15 +257,48 @@ Proceeding unless you object.
 
 ## Checkpoint: Complete
 
-**When:** All four spec areas implemented (Timer, Projects, Task Log, Backup)
+**When:** All four spec areas implemented — 2026-08-12T03:14-07:00
 
 **Implemented:**
 
+| Area | Covered |
+|------|---------|
+| **Timer** | Multi-row view, `+ Add task`, project selector with inline `+ New project…`, Start / Stop / End task, live `HH:MM:SS` clock, remove-row (blocked while running, confirmed when it holds an open task), fields locked while running, open tasks restored on load, cross-tab sync via BroadcastChannel + 5s poll + `visibilitychange` |
+| **Projects** | Sortable list (id / name, asc / desc) with task counts, create with unique-name validation, delete blocked while tasks exist, confirmation dialog |
+| **Task Log** | Global log grouped by project, per-project drill-down with breadcrumb and sortable id / name, delete task with confirmation and segment cascade, redirect + error for a missing project, empty states |
+| **Backup** | Dated `.db` download via `sqlite3.Connection.backup()`, page documenting inclusion rules, warning banner while a timer runs, restore instructions with the live DB path |
+
+**Second smoke run: 28/28 checks passed** (Projects / Task Log / Backup, real HTTP,
+isolated DB). Highlights:
+
+- Duplicate project name rejected, count unchanged; empty name rejected.
+- Sort by id reverses cleanly; sort by name is case-insensitive (`alpha, Mid, Zeta`).
+- Project with tasks: deletion blocked and the project survives. Empty project: deletes.
+- Missing project → redirect to `/log` with an error.
+- Deleting a task cascaded its segments (2 → 0) and preserved sort order in the redirect.
+- **Backup: live data byte-for-byte identical before and after download** (full logical
+  dump compared), file is valid SQLite, filename dated, content matches live exactly.
+- **In-progress segment excluded**: mid-run backup held 1s of saved segments while ~2s was
+  still running; after Stop, a second backup held 3s. This is the spec's §7.2 rule
+  demonstrated in both directions.
+
+Combined with the Core timer run: **47/47 checks passed**. Syntax checks clean
+(`node --check` on the client, `compileall` on the server).
+
 **Gaps / known issues:**
 
-**About to:**
+- Browser-side cross-tab behavior (BroadcastChannel propagation, `visibilitychange`
+  refresh, the 1s clock repaint) has been verified only at the HTTP layer, where an
+  independent client sees another's changes. Confirming the in-browser half needs a real
+  browser; no headless browser is installed and adding one would need a new dependency
+  approval. Called out again at Verified rather than quietly skipped.
+
+**About to:** Commit and push, then run the guardrails' seven-step verification list and
+append the architecture section to `README.md`.
 
 **Notes:**
+
+- Total third-party runtime dependencies: 1 (Flask). No build step.
 
 Proceeding unless you object.
 
