@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_tasks.html" as tasks_macros %}
+{% block title %}Task Log — Task Timer{% endblock %}
+
+{% block content %}
+<h1>Task Log</h1>
+
+{% if projects %}
+  {% for project in projects %}
+  <section class="log-project">
+    <h2><a href="{{ url_for('tasklog.project_log', project_id=project.id) }}">{{ project.name }}</a></h2>
+    {% set project_tasks = tasks_by_project[project.id] %}
+    {% if project_tasks %}
+      {{ tasks_macros.task_table(project_tasks) }}
+    {% else %}
+      <p class="empty">No tasks recorded for this project yet.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+{% else %}
+<p class="empty">Nothing recorded yet. Start a task on the Timer screen and it will show up here.</p>
+{% endif %}
+{% endblock %}

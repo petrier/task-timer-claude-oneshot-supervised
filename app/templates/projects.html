@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Projects — Task Timer{% endblock %}
+
+{% macro sort_link(column, label) %}
+  {% set next_dir = 'desc' if sort == column and dir == 'asc' else 'asc' %}
+  <a href="{{ url_for('projects.index', sort=column, dir=next_dir) }}">
+    {{ label }}{% if sort == column %} <span class="arrow">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}
+  </a>
+{% endmacro %}
+
+{% block content %}
+<h1>Projects</h1>
+
+<form class="inline-form" method="post" action="{{ url_for('projects.create', sort=sort, dir=dir) }}">
+  <input type="text" name="name" placeholder="New project name" autocomplete="off" required>
+  <button type="submit" class="btn btn-start">Create project</button>
+</form>
+
+{% if projects %}
+<table>
+  <thead>
+    <tr>
+      <th>{{ sort_link('id', 'ID') }}</th>
+      <th>{{ sort_link('name', 'Name') }}</th>
+      <th>Created</th>
+      <th>Status</th>
+      <th class="num">Tasks</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for project in projects %}
+    <tr>
+      <td class="num">{{ project.id }}</td>
+      <td><a href="{{ url_for('tasklog.project_log', project_id=project.id) }}">{{ project.name }}</a></td>
+      <td>{{ project.created_at | timestamp }}</td>
+      <td>{{ project.status }}</td>
+      <td class="num">{{ project.task_count }}</td>
+      <td>
+        {% if project.task_count == 0 %}
+        <form method="post" action="{{ url_for('projects.delete', project_id=project.id, sort=sort, dir=dir) }}"
+              onsubmit="return confirm('Delete project “{{ project.name }}”?');">
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+        {% else %}
+        <span class="muted" title="Projects with tasks cannot be deleted">—</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No projects yet. Create one above to start timing.</p>
+{% endif %}
+{% endblock %}

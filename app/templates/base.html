@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Task Timer{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{{ url_for('timer.index') }}">Task Timer</a>
+    <nav>
+      <a href="{{ url_for('timer.index') }}" {% if request.endpoint == 'timer.index' %}class="active"{% endif %}>Timer</a>
+      <a href="{{ url_for('projects.index') }}" {% if request.blueprint == 'projects' %}class="active"{% endif %}>Projects</a>
+      <a href="{{ url_for('tasklog.index') }}" {% if request.blueprint == 'tasklog' %}class="active"{% endif %}>Task Log</a>
+      <a href="{{ url_for('backup.index') }}" {% if request.blueprint == 'backup' %}class="active"{% endif %}>Backup</a>
+    </nav>
+  </header>
+
+  <main>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, message in messages %}
+            <p class="flash flash-{{ category }}">{{ message }}</p>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

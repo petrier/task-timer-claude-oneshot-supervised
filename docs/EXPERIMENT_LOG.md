@@ -130,31 +130,91 @@ Awaiting your approval to proceed.
 
 ## Checkpoint: Environment
 
-**When:** Before first install batch
+**When:** Before first install batch — 2026-08-12T02:38-07:00
 
-**Runtimes / tools to install:**
+**Runtimes / tools to install:** **None.** Python 3.11.2, pip 23.0.1, `venv`, and SQLite
+3.40.1 (stdlib `sqlite3`) are already present in the devcontainer image. No `apt` install is
+needed, so the base image is untouched.
 
 **Package batch** (`apt` / `pip` / `npm`):
 
-**About to:**
+| Manager | Package | Source | Scope |
+|---------|---------|--------|-------|
+| pip | `Flask` (3.x) | PyPI (`pypi.org` / `files.pythonhosted.org`) | project-local `.venv/` |
+
+Transitive deps pip will resolve: Werkzeug, Jinja2, click, itsdangerous, blinker,
+MarkupSafe — all standard, well-known Flask components.
+
+- **apt packages:** none
+- **npm packages:** none
+- **Global / system-wide installs:** none (no `npm -g`, no `sudo pip`)
+- **Non-standard sources:** none (PyPI only; no git+https, no curl-to-shell)
+
+Exact command:
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install Flask
+```
+
+Then `.venv/bin/pip freeze > requirements.txt` to pin, with resolved versions recorded in
+`docs/STACK.md` §6.
+
+**About to:** Run the batch above, then scaffold the app skeleton (app factory, DB schema,
+base template with persistent nav, one runnable page) toward the Scaffold checkpoint.
 
 **Notes:**
 
-Proceeding unless you object.
+- Guardrails gate the install **batch as a whole** here; this is the only batch planned.
+  If a genuinely new dependency turns out to be needed later, I will stop and ask rather
+  than quietly extending this approval.
+- Nothing in the batch touches devcontainer, Docker, or firewall files.
+
+Awaiting your approval to proceed.
 
 ---
 
 ## Checkpoint: Scaffold
 
-**When:** First runnable skeleton
+**When:** First runnable skeleton — 2026-08-12T03:07-07:00
 
 **What works:**
 
+- Install batch approved and run: **Flask 3.1.3** (+ Werkzeug 3.1.8, Jinja2 3.1.6,
+  click 8.4.2, itsdangerous 2.2.0, blinker 1.9.0, MarkupSafe 3.0.3), pinned in
+  `requirements.txt`. No apt, no npm, no global installs.
+- App factory boots, schema auto-creates, all 14 routes register.
+- All four spec areas return HTTP 200: `/` (Timer), `/projects`, `/log`, `/backup`.
+- `GET /api/state` returns a well-formed snapshot.
+
+**Schema invariants proven at the storage layer** (not just in application code) with a
+throwaway database before any view was written:
+
+| Invariant | Result |
+|-----------|--------|
+| Second running task rejected | `UNIQUE constraint failed: tasks.running_flag` |
+| Many *stopped* tasks coexist | OK (SQLite treats NULLs as distinct) |
+| Duplicate project name, case-insensitive | rejected |
+| Deleting a task cascades its segments | 0 segments remain |
+
+The single-active-timer rule is enforced by a unique index on a virtual generated column
+that is `1` only while `running_since IS NOT NULL`. So even a bug in the Python layer
+cannot leave two timers running.
+
 **How to run:**
 
-**About to:**
+```bash
+.venv/bin/python run.py   # → http://127.0.0.1:5000
+```
+
+**About to:** Exercise the timing rules end to end (start → stop → resume, auto-stop on
+switch, segment persistence) toward the Core timer checkpoint.
 
 **Notes:**
+
+- Timer logic, all four screens, templates, CSS, and the timer client are written; what
+  follows is verification rather than more construction.
+- Clocks render from `server_now` with a measured client offset, so a skewed browser clock
+  cannot make displayed time disagree with persisted time.
 
 Proceeding unless you object.
 

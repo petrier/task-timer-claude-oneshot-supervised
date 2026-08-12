@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_tasks.html" as tasks_macros %}
+{% block title %}{{ project.name }} — Task Log{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb">
+  <a href="{{ url_for('tasklog.index') }}">Task Log</a> <span>/</span> <span>{{ project.name }}</span>
+</nav>
+
+<h1>{{ project.name }}</h1>
+
+{% if tasks %}
+  {{ tasks_macros.task_table(tasks, project_id=project.id, sort=sort, dir=dir) }}
+{% else %}
+<p class="empty">No tasks recorded for this project yet.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Backup — Task Timer{% endblock %}
+
+{% block content %}
+<h1>Backup</h1>
+
+<p>Download a complete copy of every project, task, and time segment as a single file.</p>
+
+{% if running %}
+<p class="flash flash-error">
+  A timer is currently running. The segment in progress is <strong>not</strong> in the backup
+  yet — press <strong>Stop</strong> on the Timer screen first if you want it captured.
+</p>
+{% endif %}
+
+<p><a class="btn btn-start" href="{{ url_for('backup.download') }}">Download backup</a></p>
+
+<h2>What the backup contains</h2>
+<ul class="rules">
+  <li>Downloading <strong>never modifies or deletes</strong> your live data.</li>
+  <li><strong>Completed segments</strong> — everything saved by Stop or End task — are always included.</li>
+  <li><strong>Paused open tasks</strong> are included in full, with their saved segments.</li>
+  <li>The <strong>segment currently in progress</strong> (time since the last Start, with no matching Stop) is <strong>not</strong> included until you press Stop.</li>
+</ul>
+
+<h2>Restoring</h2>
+<p>
+  Restoring is manual: stop the app, replace the live database file with your backup copy,
+  then start the app again. Open tasks reappear on the Timer screen with their logged time
+  and can be resumed normally.
+</p>
+<p class="hint">Live database: <code>{{ config['DATABASE'] }}</code></p>
+{% endblock %}

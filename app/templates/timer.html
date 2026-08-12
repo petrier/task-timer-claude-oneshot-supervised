@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Timer — Task Timer{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Timer</h1>
+  <button type="button" id="add-row" class="btn">+ Add task</button>
+</div>
+
+<p id="timer-message" class="flash" hidden></p>
+
+<div id="rows"></div>
+
+<p class="hint">Only one task runs at a time. Starting a task stops whatever was running and saves its segment.</p>
+
+<template id="row-template">
+  <section class="row" data-row>
+    <div class="row-fields">
+      <label class="field">
+        <span>Project</span>
+        <select data-project>
+          <option value="">Select a project…</option>
+        </select>
+      </label>
+      <label class="field field-grow">
+        <span>Task</span>
+        <input type="text" data-name placeholder="What are you working on?" autocomplete="off">
+      </label>
+    </div>
+    <div class="row-controls">
+      <output class="clock" data-clock>00:00:00</output>
+      <button type="button" class="btn btn-start" data-action="start">Start</button>
+      <button type="button" class="btn" data-action="stop">Stop</button>
+      <button type="button" class="btn" data-action="end">End task</button>
+      <button type="button" class="btn btn-quiet" data-action="remove" title="Remove row">✕</button>
+    </div>
+    <p class="row-error" data-error hidden></p>
+  </section>
+</template>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='timer.js') }}"></script>
+{% endblock %}
