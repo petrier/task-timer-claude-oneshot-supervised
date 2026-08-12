@@ -313,7 +313,7 @@ Proceeding unless you object.
 | Start → Stop → Start same task | **PASS** — same task resumed (not duplicated); segments `[2, 2]`; accumulated `00:00:02 → 00:00:04` |
 | Start A, then start B (auto-stop) | **PASS** — A auto-stopped at `00:00:06` with its segment saved; B running; exactly one running task app-wide |
 | End task → appears in log | **PASS** — status closed, stored total 2s, log renders `00:00:02`, end time recorded |
-| Cross-tab sync | **PASS (HTTP layer)** — tab B saw tab A's start; tab B's stop was then seen by tab A. In-browser event plumbing not exercised (see below) |
+| Cross-tab sync | **PASS** — HTTP layer: tab B saw tab A's start, and tab B's stop was seen by tab A. In-browser behavior confirmed manually by the user in two live browser tabs after the run (see below) |
 | Backup does not alter live data | **PASS** — full logical dump identical before/after download; mid-run backup held `00:00:06` with the ~2s live segment excluded; after Stop → `00:00:08`; open tasks included |
 | Duplicate project name rejected | **PASS** — rejected case-insensitively on both the Projects form and the inline timer API; no duplicate row created |
 | Delete project with tasks blocked | **PASS** — refused with an explanatory message and the project survived; an empty project still deletes normally |
@@ -331,13 +331,19 @@ databases rather than an in-process test client:
 
 Syntax clean: `node --check` on the client, `compileall` on the server.
 
-**One step could not be fully run:** the **in-browser** half of cross-tab sync —
+**One step could not be automated:** the **in-browser** half of cross-tab sync —
 `BroadcastChannel` delivery, `visibilitychange` refresh, and the repainting clock. No
 browser is installed in the devcontainer, and installing one (plus its downloaded binaries)
 would have needed a fresh dependency approval beyond the batch approved at the Environment
-checkpoint, so I did not. What *is* verified: two independent HTTP clients each observe the
-other's start/stop, and the browser events call the same `refresh()` path that the verified
-polling path uses. A manual two-tab check in a real browser would close the gap.
+checkpoint, so I did not. Automated coverage stopped at: two independent HTTP clients each
+observing the other's start/stop, with the browser events calling the same `refresh()` path
+the verified polling path uses.
+
+**Closed manually after the run.** The app was started on `127.0.0.1:5000` and the user
+checked it in two live browser tabs — start/stop propagation in both directions, auto-stop
+across tabs, background-tab refresh on focus, and reload mid-run — and reported everything
+behaving as specified. So all seven verification steps are confirmed, six by automated
+measurement and one by direct observation.
 
 **Total runtime / observations:**
 
