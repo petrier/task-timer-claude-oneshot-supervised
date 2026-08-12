@@ -308,6 +308,6 @@ After verification is complete, the **last action** of the run is to append an a
 | `docs/FUNCTIONAL_SPEC.md`  | Product behavior (stack-agnostic)                                                                                 |
 | `docs/AGENT_GUARDRAILS.md` | This file, detailing how agents should work                                                                       |
 | `docs/STACK.md`            | Agent-written stack choice and dependencies (does not exist before agent run and is not present in this commit)   |
-| `docs/EXPERIMENT_LOG.md`   | Checkpoint log for the experiment (does not exist before agent run and is not present in this commit) run         |
+| `docs/EXPERIMENT_LOG.md`   | Log template for the experiment. Can be modified, but needs to be confirmed with the user                         |
 | `CLAUDE.md`                | Claude Code entry point                                                                                           |
 | `README.md`                | Project goals and agent setup. Architecture and design details to be added by the agent after project is finished |
