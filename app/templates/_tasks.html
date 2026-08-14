@@ -1,0 +1,46 @@
+{# Shared task table used by both the global log and the per-project log. #}
+{% macro task_table(tasks, project_id=None, sort=None, dir=None) %}
+<table>
+  <thead>
+    <tr>
+      <th>{% if project_id %}{{ sort_header('id', 'ID', project_id, sort, dir) }}{% else %}ID{% endif %}</th>
+      <th>{% if project_id %}{{ sort_header('name', 'Task', project_id, sort, dir) }}{% else %}Task{% endif %}</th>
+      <th>Start</th>
+      <th>End</th>
+      <th class="num">Total Time</th>
+      <th>Status</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for task in tasks %}
+    <tr>
+      <td class="num">{{ task.id }}</td>
+      <td>{{ task.name }}</td>
+      <td>{{ task.start_time | timestamp }}</td>
+      <td>{{ task.end_time | timestamp }}</td>
+      <td class="num mono">{{ task.display_seconds | duration }}</td>
+      <td><span class="status status-{{ task.status }}">{{ task.status }}</span></td>
+      <td>
+        <form method="post" action="{{ url_for('tasklog.delete_task', task_id=task.id) }}"
+              onsubmit="return confirm('Delete task “{{ task.name }}” and all of its time entries?');">
+          {% if project_id %}
+          <input type="hidden" name="project_id" value="{{ project_id }}">
+          <input type="hidden" name="sort" value="{{ sort }}">
+          <input type="hidden" name="dir" value="{{ dir }}">
+          {% endif %}
+          <button type="submit" class="btn btn-danger">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro sort_header(column, label, project_id, sort, dir) %}
+  {% set next_dir = 'desc' if sort == column and dir == 'asc' else 'asc' %}
+  <a href="{{ url_for('tasklog.project_log', project_id=project_id, sort=column, dir=next_dir) }}">
+    {{ label }}{% if sort == column %} <span class="arrow">{{ '▲' if dir == 'asc' else '▼' }}</span>{% endif %}
+  </a>
+{% endmacro %}
