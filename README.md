@@ -46,11 +46,51 @@ python3 -m venv .venv
 .venv/bin/python run.py          # → http://127.0.0.1:5000
 ```
 
+### Running outside the devcontainer
+
+_Added after the run; not agent-authored._
+
+The devcontainer sandboxed **the agent**, not the app. There is no application Dockerfile
+and no container coupling in the code — no absolute container paths, no `DEVCONTAINER`
+checks, and a database path resolved relative to the repo (overridable via
+`TASK_TIMER_DB`). The app runs natively with no conversion work.
+
+```bash
+git clone git@github.com:petrier/task-timer-claude-oneshot-supervised.git
+cd task-timer-claude-oneshot-supervised
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py          # → http://127.0.0.1:5000
+```
+
+On Windows-native Python, the venv scripts live in `.venv\Scripts\` rather than
+`.venv/bin/`. Any **Python 3.9 or newer** works — that is Flask 3.1's floor, and the
+application code uses no syntax newer than it. The build ran on 3.11.2 because that is what
+the container image shipped.
+
+**Your data does not travel with the clone.** `data/` is gitignored so live user data is
+never committed, so a fresh clone starts with an empty database, created on first run. To
+carry real time records to another machine, download a snapshot from the Backup page and
+place the file at `data/timer.db` — the same file swap the spec defines as restore (§7.3).
+
+**`.devcontainer/` is inert unless you invoke it.** Opening the folder in VS Code with the
+Dev Containers extension installed produces a dismissible "Reopen in Container"
+notification ("Don't Show Again" suppresses it permanently); without that extension the
+directory never executes. It is kept in the repo because it is part of the experiment
+record — reproducing the run conditions documented in `docs/EXPERIMENT_LOG.md` requires the
+same walled environment.
+
+**What working natively gives up.** `.devcontainer/init-firewall.sh` restricts outbound
+network to an allowlist, and the workspace bind-mount confines the agent's filesystem reach
+to `/workspace`. Together those are what make a high-autonomy agent run safe. Outside the
+container an agent has the same reach the user does. That is a fair trade for supervised,
+per-command-approved work; it is not one for unattended runs.
+
 ### Stack, and why
 
 | Layer | Choice |
 |-------|--------|
-| Runtime | Python 3.11 (preinstalled in the devcontainer) |
+| Runtime | Python 3.9+ (3.11.2 in the build environment) |
 | Web framework | Flask 3.1.3 — the **only** third-party runtime dependency |
 | Database | SQLite via the standard-library `sqlite3` module |
 | Views | Server-rendered Jinja templates |
