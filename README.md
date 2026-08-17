@@ -2,7 +2,9 @@
 
 Greenfield build experiment: a coding agent builds a version of [Task Timer](https://github.com/petrier/Task_Timer) from a stack-agnostic functional spec, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
 
-This repo documents **what was given to the agent** and **what the agent produced**.
+This repo documents **what was given to the agent** and **what the agent produced**. See
+[Comparison with the monolith](#comparison-with-the-monolith) below for how the result stacks
+up against the original.
 
 ## Baselines
 
@@ -197,3 +199,17 @@ polling path uses. Confirming it end to end needs a manual two-tab check in a br
 Deliberately not built, per the spec's out-of-scope list: authentication, multi-user
 support, cloud sync, reporting or export beyond raw backup, editing recorded times, and
 production hardening for network exposure. The app assumes a trusted single-user machine.
+
+## Comparison with the monolith
+
+_Added after the run; not agent-authored._
+
+Full writeup in [`docs/COMPARISON.md`](docs/COMPARISON.md). Short version: of the three axes
+proposed for a fair comparison (not modularity — see that doc for why), only one actually
+differs. The monolith enforces "at most one running task" in application code, re-checked on
+every start call; this build enforces it with a unique index over a database-generated column,
+so a second running task is rejected by SQLite itself rather than relying on every code path
+remembering to check. That makes it more robust in one specific, narrow sense: a future
+regression that skips the check fails loudly here instead of silently corrupting state. The
+other two axes — how elapsed time is persisted, and what a backup actually is — converged on
+the same design in both codebases and are not evidence of anything.
