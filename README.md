@@ -1,34 +1,37 @@
-# Task Timer — Claude One-Shot (Supervised)
+# Task Timer - Claude Code - Greenfield One-Shot (Supervised)
 
-Greenfield build experiment: a coding agent builds a version of [Task Timer](https://github.com/petrier/Task_Timer) from a stack-agnostic functional spec, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
+- Greenfield build experiment: a coding agent builds a version of the [pre-refactored monolith version of Task Timer](https://github.com/petrier/Task_Timer/tree/snapshot/monolith) from a stack-agnostic functional and detailed specs, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
+- The current iteration of the application, after refactoring, various improvments and added functionality, is here [Task Timer](https://github.com/petrier/Task_Timer).
+- This greenfield one-shot build experiment gave a lot of good improvement ideas for the main app.
 
-This repo documents **what was given to the agent** and **what the agent produced**. See
-[Comparison with the monolith](#comparison-with-the-monolith) below for how the result stacks
-up against the original.
+This repo documents **what was given to the agent** and **what the agent produced**. See Claude Code's [Comparison with the monolith](#comparison-with-the-monolith) below for how the result stacks up against the original.
+
+In the end of README is a [list of features/improvements](#improvements-adopted-from-the-agent-build) implemented in the main app.
 
 ## Baselines
 
-| Reference | Location | Purpose |
-|-----------|----------|---------|
-| **Original monolith** | [`Task_Timer`](https://github.com/petrier/Task_Timer) @ [`snapshot/monolith`](https://github.com/petrier/Task_Timer/releases/tag/snapshot%2Fmonolith) | Frozen pre-refactor app — manual Flask implementation |
-| **Pre-agentic spec** | Baseline commit on **this** repo | Exact inputs before any agent wrote application code, acts as a revert point |
+| Reference                   | Location                                                                                                                                                      | Purpose                                                                                                                                                      |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Original monolith** | [`snapshot/monolith`](https://github.com/petrier/Task_Timer/tree/snapshot/monolith)                                                                          | This is the frozen pre-refactor state of the Task Timer app[`Task_Timer`](https://github.com/petrier/Task_Timer). The app has since been developed further. |
+| **Pre-agentic spec**  | [`Starting point commit for the agentic run`](https://github.com/petrier/task-timer-claude-oneshot-supervised/tree/24de69110062388fbb2ca9e5cbc82310ed54b9ba) | Exact inputs before the agent planned or wrote application code. Also acts as a revert point.                                                              |
 
-The monolith snapshot is the **comparison** baseline what can be used as reference.  
-This commit includes the foundation of all instructions for the  agent.
+The monolith snapshot is the **comparison** baseline what can be used as reference.
+The pre-agentic specs and guardrails commit includes the foundation of all instructions for the agent.
 
 ## This experiment parameters
 
-| Parameter | Value |
-|-----------|--------|
-| **Agent / harness** | Claude Code (devcontainer) |
-| **Run type** | One-shot greenfield |
-| **Supervision** | Supervised, quick checkpoints with 15s pause, and two checkpoints that require confirmation from the user | also hard safety stops |
-| **Spec** | All the specs are derived from monolith  (`snapshot/monolith`) |
-| **Stack constraint** | None (agent chooses autonomously) |
-| **Environment** | Walled devcontainer; runtimes/deps installed inside container |
+| Parameter                  | Value                                                                                                                                                                                                   |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Agent / harness**  | Claude Code (devcontainer) running Opus 5                                                                                                                                                               |
+| **Run type**         | One-shot greenfield                                                                                                                                                                                     |
+| **Supervision**      | Supervised, quick checkpoints with 15s pause, and two checkpoints that require confirmation from the user. (Observation: in the real run the Agent asked for confirmation on almost all of the stages.) |
+| **Spec**             | All the specs are derived from monolith (`snapshot/monolith`)                                                                                                                                         |
+| **Stack constraint** | None (agent chooses autonomously)                                                                                                                                                                       |
+| **Environment**      | Walled devcontainer; runtimes/deps installed inside container                                                                                                                                           |
 
+## Agent process results, description of chosen stack, app architecture and design choices below. All contributions below by Claude Code running Opus 5.
 
-## Agent process results, description of app functionality and architecture
+(The [`EXPERIMENT_LOG`]([github.com/petrier/task-timer-claude-oneshot-supervised/blob/main/docs/EXPERIMENT_LOG.md](https://github.com/petrier/task-timer-claude-oneshot-supervised/blob/main/docs/EXPERIMENT_LOG.md)) contains detailed notes of the process)
 
 ## Architecture & Design Choices
 
@@ -90,13 +93,13 @@ per-command-approved work; it is not one for unattended runs.
 
 ### Stack, and why
 
-| Layer | Choice |
-|-------|--------|
-| Runtime | Python 3.9+ (3.11.2 in the build environment) |
-| Web framework | Flask 3.1.3 — the **only** third-party runtime dependency |
-| Database | SQLite via the standard-library `sqlite3` module |
-| Views | Server-rendered Jinja templates |
-| Timer client | ~250 lines of vanilla JS; no framework, no bundler, no build step |
+| Layer         | Choice                                                            |
+| ------------- | ----------------------------------------------------------------- |
+| Runtime       | Python 3.9+ (3.11.2 in the build environment)                     |
+| Web framework | Flask 3.1.3 — the**only** third-party runtime dependency   |
+| Database      | SQLite via the standard-library`sqlite3` module                 |
+| Views         | Server-rendered Jinja templates                                   |
+| Timer client  | ~250 lines of vanilla JS; no framework, no bundler, no build step |
 
 The stack was chosen autonomously (the brief fixed nothing). The reasoning, including why
 Node was considered and set aside, is in `docs/STACK.md`; the short version is that the
@@ -109,7 +112,7 @@ that SQLite makes the spec's backup and restore rules true almost by constructio
 The spec's hardest requirement is not any individual screen. It is that **timer state must
 be server-side truth**:
 
-- at most one task may run *across the entire application* (§2.4)
+- at most one task may run _across the entire application_ (§2.4)
 - starting a task auto-stops whatever was running and saves its segment (§4.2, §4.7)
 - a task still marked running survives a page reload and resumes with a live clock (§4.9)
 - changes in one tab appear in others (§4.8)
@@ -118,7 +121,7 @@ None of that can live in a browser tab. So the server owns the timer, and the br
 renderer. Three consequences shaped the code:
 
 **1. The in-progress segment is deliberately not a row.** While a task runs, its elapsed
-time exists only as `tasks.running_since`. A `time_segments` row is written *only* on Stop,
+time exists only as `tasks.running_since`. A `time_segments` row is written _only_ on Stop,
 auto-stop, or End. This single choice satisfies several spec rules at once: time is
 persisted per segment rather than continuously (§2.4), a running task can be restored after
 a refresh because `running_since` outlived the tab (§4.9), and a backup taken mid-run
@@ -127,7 +130,7 @@ excludes the live segment (§7.2) without the backup code containing any special
 **2. Single-active-timer is enforced by the database, not by application code.** `tasks`
 carries a virtual generated column that is `1` exactly when `running_since IS NOT NULL`,
 with a unique index over it. Since SQLite treats `NULL`s as distinct, any number of stopped
-tasks coexist while a *second* running task is rejected by the storage engine itself. A bug
+tasks coexist while a _second_ running task is rejected by the storage engine itself. A bug
 in the Python layer cannot produce two running timers. Start/stop/auto-stop additionally run
 inside a `BEGIN IMMEDIATE` transaction, so two rapid starts serialize instead of racing.
 
@@ -137,18 +140,18 @@ cannot make the displayed time disagree with what was persisted.
 
 ### Key files
 
-| Path | Role |
-|------|------|
-| `run.py` | Entry point; binds loopback only |
-| `app/__init__.py` | App factory, blueprint registration, Jinja filters |
-| `app/db.py` | Connection handling and schema, including the single-running-task index |
-| `app/timing.py` | **All** timer business rules — start/resume, stop, auto-stop, end, deletion guards, duration formatting |
-| `app/views/timer.py` | Timer page and its JSON API |
-| `app/views/projects.py` | Project list, creation, delete-when-empty |
-| `app/views/tasklog.py` | Global and per-project logs, task deletion |
-| `app/views/backup.py` | Consistent snapshot download |
-| `app/static/timer.js` | Timer client: rows, clocks, cross-tab sync |
-| `data/timer.db` | Runtime database (gitignored; never committed) |
+| Path                      | Role                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `run.py`                | Entry point; binds loopback only                                                                               |
+| `app/__init__.py`       | App factory, blueprint registration, Jinja filters                                                             |
+| `app/db.py`             | Connection handling and schema, including the single-running-task index                                        |
+| `app/timing.py`         | **All** timer business rules — start/resume, stop, auto-stop, end, deletion guards, duration formatting |
+| `app/views/timer.py`    | Timer page and its JSON API                                                                                    |
+| `app/views/projects.py` | Project list, creation, delete-when-empty                                                                      |
+| `app/views/tasklog.py`  | Global and per-project logs, task deletion                                                                     |
+| `app/views/backup.py`   | Consistent snapshot download                                                                                   |
+| `app/static/timer.js`   | Timer client: rows, clocks, cross-tab sync                                                                     |
+| `data/timer.db`         | Runtime database (gitignored; never committed)                                                                 |
 
 Every rule that changes state over time lives in `app/timing.py` rather than being spread
 across views, so the invariants can be read in one place.
@@ -213,3 +216,19 @@ remembering to check. That makes it more robust in one specific, narrow sense: a
 regression that skips the check fails loudly here instead of silently corrupting state. The
 other two axes — how elapsed time is persisted, and what a backup actually is — converged on
 the same design in both codebases and are not evidence of anything.
+
+---
+
+(Description below is a note from the iterative human/agent main app development, and not written by the Claude Code harness.)
+
+# improvements adopted from the agent build
+
+Kept the monolith’s stack and UX, but pulled over **invariants and data-layer patterns** from the greenfield build, not its file layout.
+
+* **Single active timer:** still auto-stop in app code, plus SQLite `running_flag` **unique index** so a missed code path fails loudly instead of allowing two runners.
+* **Timer rules in one module**: start/stop/end, segments, auto-stop, **stop-other-first** ordering and `BEGIN IMMEDIATE` transactions.
+* **Stronger SQLite setup:** `foreign_keys=ON`, **WAL**, request-scoped connections, `ON DELETE CASCADE` on time entries, **case-insensitive** project names and task resume.
+* **Schema designed upfront:** final v2 schema (incl. `running_since`, `running_flag`) instead of incremental `ALTER TABLE` migrations.
+* **Small robustness fixes:** **end task** saves a running segment server-side before totaling; task delete is a single `DELETE` (CASCADE handles entries).
+
+**Not adopted:** Flask blueprints/app factory, table renames (`time_segments`), dependency pinning, or a full restructure
