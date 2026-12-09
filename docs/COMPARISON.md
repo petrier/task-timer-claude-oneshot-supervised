@@ -2,12 +2,12 @@
 
 > Renamed from `docs/NEXT_STEPS.md`, which tracked this as a planned follow-up during the
 > 2026-08-12 agent build run. The comparison is now done; this doc records the result and is
-> frozen alongside the `snapshot/agent-build` tag. Ongoing feature work for this app is
+> frozen along with this repo. Ongoing feature work for this app is
 > tracked elsewhere, not in this file.
 
 The agent build was produced from `docs/FUNCTIONAL_SPEC.md` alone — the original
 implementation was never read by the agent, which is what keeps the comparison meaningful.
-The baseline is [`Task_Timer`](https://github.com/petrier/Task_Timer) at tag
+The baseline is [`Task-Timer-V1`](https://github.com/petrier/Task-Timer-V1) at tag
 `snapshot/monolith`: the original app, hand-built simple and then developed further with an
 agent iteratively in Cursor.
 

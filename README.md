@@ -1,7 +1,7 @@
 # Task Timer - Claude Code - Greenfield One-Shot (Supervised)
 
-- Greenfield build experiment: a coding agent builds a version of the [pre-refactored monolith version of Task Timer](https://github.com/petrier/Task_Timer/tree/snapshot/monolith) from a stack-agnostic functional and detailed specs, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
-- The current iteration of the application, after refactoring, various improvments and added functionality, is here [Task Timer](https://github.com/petrier/Task_Timer).
+- Greenfield build experiment: a coding agent builds a version of the [pre-refactored monolith version of Task Timer](https://github.com/petrier/Task-Timer-V1/tree/snapshot/monolith) from a stack-agnostic functional and detailed specs, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
+- The application was developed further in [Task Timer V1](https://github.com/petrier/Task-Timer-V1) (refactoring, improvements, added functionality). V1 is now closed as well.
 - This greenfield one-shot build experiment gave a lot of good improvement ideas for the main app.
 
 This repo documents **what was given to the agent** and **what the agent produced**. See Claude Code's [Comparison with the monolith](#comparison-with-the-monolith) below for how the result stacks up against the original.
@@ -12,7 +12,7 @@ In the end of README is a [list of features/improvements](#improvements-adopted-
 
 | Reference                   | Location                                                                                                                                                      | Purpose                                                                                                                                                      |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Original monolith** | [`snapshot/monolith`](https://github.com/petrier/Task_Timer/tree/snapshot/monolith)                                                                          | This is the frozen pre-refactor state of the Task Timer app[`Task_Timer`](https://github.com/petrier/Task_Timer). The app has since been developed further. |
+| **Original monolith** | [`snapshot/monolith`](https://github.com/petrier/Task-Timer-V1/tree/snapshot/monolith)                                                                       | This is the frozen pre-refactor state of the Task Timer app [`Task-Timer-V1`](https://github.com/petrier/Task-Timer-V1). The app has since been developed further. |
 | **Pre-agentic spec**  | [`Starting point commit for the agentic run`](https://github.com/petrier/task-timer-claude-oneshot-supervised/tree/24de69110062388fbb2ca9e5cbc82310ed54b9ba) | Exact inputs before the agent planned or wrote application code. Also acts as a revert point.                                                              |
 
 The monolith snapshot is the **comparison** baseline what can be used as reference.
@@ -31,7 +31,7 @@ The pre-agentic specs and guardrails commit includes the foundation of all instr
 
 ## Agent process results, description of chosen stack, app architecture and design choices below. All contributions below by Claude Code running Opus 5.
 
-(The [`EXPERIMENT_LOG`]([github.com/petrier/task-timer-claude-oneshot-supervised/blob/main/docs/EXPERIMENT_LOG.md](https://github.com/petrier/task-timer-claude-oneshot-supervised/blob/main/docs/EXPERIMENT_LOG.md)) contains detailed notes of the process)
+(The [`EXPERIMENT_LOG`](docs/EXPERIMENT_LOG.md) contains detailed notes of the process)
 
 ## Architecture & Design Choices
 
@@ -61,7 +61,7 @@ checks, and a database path resolved relative to the repo (overridable via
 `TASK_TIMER_DB`). The app runs natively with no conversion work.
 
 ```bash
-git clone git@github.com:petrier/task-timer-claude-oneshot-supervised.git
+git clone https://github.com/petrier/task-timer-claude-oneshot-supervised.git
 cd task-timer-claude-oneshot-supervised
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
