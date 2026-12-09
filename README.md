@@ -1,6 +1,6 @@
 # Task Timer - Claude Code - Greenfield One-Shot (Supervised)
 
-- Greenfield build experiment: a coding agent builds a version of the [pre-refactored monolith version of Task Timer](https://github.com/petrier/Task-Timer-V1/tree/snapshot/monolith) from a stack-agnostic functional and detailed specs, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
+- Greenfield build experiment: a coding agent builds a version of the [pre-refactored monolith version of Task Timer](https://github.com/petrier/Task-Timer-V1/tree/snapshot/monolith) from stack-agnostic, detailed functional specs, with supervised guardrails (checkpoints, safety boundaries, milestone pushes).
 - The application was developed further in [Task Timer V1](https://github.com/petrier/Task-Timer-V1) (refactoring, improvements, added functionality). V1 is now closed as well.
 - This greenfield one-shot build experiment gave a lot of good improvement ideas for the main app.
 
@@ -15,10 +15,10 @@ In the end of README is a [list of features/improvements](#improvements-adopted-
 | **Original monolith** | [`snapshot/monolith`](https://github.com/petrier/Task-Timer-V1/tree/snapshot/monolith)                                                                       | This is the frozen pre-refactor state of the Task Timer app [`Task-Timer-V1`](https://github.com/petrier/Task-Timer-V1). The app has since been developed further. |
 | **Pre-agentic spec**  | [`Starting point commit for the agentic run`](https://github.com/petrier/task-timer-claude-oneshot-supervised/tree/24de69110062388fbb2ca9e5cbc82310ed54b9ba) | Exact inputs before the agent planned or wrote application code. Also acts as a revert point.                                                              |
 
-The monolith snapshot is the **comparison** baseline what can be used as reference.
+The monolith snapshot is the **comparison** baseline that can be used as reference.
 The pre-agentic specs and guardrails commit includes the foundation of all instructions for the agent.
 
-## This experiment parameters
+## Experiment parameters
 
 | Parameter                  | Value                                                                                                                                                                                                   |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -29,6 +29,16 @@ The pre-agentic specs and guardrails commit includes the foundation of all instr
 | **Stack constraint** | None (agent chooses autonomously)                                                                                                                                                                       |
 | **Environment**      | Walled devcontainer; runtimes/deps installed inside container                                                                                                                                           |
 
+> [!IMPORTANT]
+> **Reopening the devcontainer requires an SSH key that is not part of this repo.**
+> During the run, the agent pushed its checkpoint commits using a deploy key scoped to this
+> repository only. `.devcontainer/devcontainer.json` bind-mounts that key from
+> `%USERPROFILE%\.ssh\github_container` on the host, and the container will not start if the
+> file is missing. The original key has since been revoked and deleted.
+> To reopen the container, either create your own key at that path (for example, a deploy key
+> for your own fork), or remove that line from `mounts`. `setup-ssh.sh` skips SSH setup
+> when no key is mounted. The `%USERPROFILE%\.gitconfig` mount likewise expects that file to exist.
+
 ## Agent process results, description of chosen stack, app architecture and design choices below. All contributions below by Claude Code running Opus 5.
 
 (The [`EXPERIMENT_LOG`](docs/EXPERIMENT_LOG.md) contains detailed notes of the process)
@@ -37,6 +47,8 @@ The pre-agentic specs and guardrails commit includes the foundation of all instr
 
 _Appended by the agent after the Verified checkpoint. Everything above this line is the
 original brief and is unmodified._
+
+_Note added later: the sections above have since been edited for links and context; see the git history for the original brief._
 
 ### What was built
 
@@ -96,8 +108,8 @@ per-command-approved work; it is not one for unattended runs.
 | Layer         | Choice                                                            |
 | ------------- | ----------------------------------------------------------------- |
 | Runtime       | Python 3.9+ (3.11.2 in the build environment)                     |
-| Web framework | Flask 3.1.3 — the**only** third-party runtime dependency   |
-| Database      | SQLite via the standard-library`sqlite3` module                 |
+| Web framework | Flask 3.1.3 — the **only** third-party runtime dependency   |
+| Database      | SQLite via the standard-library `sqlite3` module                 |
 | Views         | Server-rendered Jinja templates                                   |
 | Timer client  | ~250 lines of vanilla JS; no framework, no bundler, no build step |
 
@@ -221,7 +233,7 @@ the same design in both codebases and are not evidence of anything.
 
 (Description below is a note from the iterative human/agent main app development, and not written by the Claude Code harness.)
 
-# improvements adopted from the agent build
+## Improvements adopted from the agent build
 
 Kept the monolith’s stack and UX, but pulled over **invariants and data-layer patterns** from the greenfield build, not its file layout.
 
@@ -231,4 +243,4 @@ Kept the monolith’s stack and UX, but pulled over **invariants and data-layer 
 * **Schema designed upfront:** final v2 schema (incl. `running_since`, `running_flag`) instead of incremental `ALTER TABLE` migrations.
 * **Small robustness fixes:** **end task** saves a running segment server-side before totaling; task delete is a single `DELETE` (CASCADE handles entries).
 
-**Not adopted:** Flask blueprints/app factory, table renames (`time_segments`), dependency pinning, or a full restructure
+**Not adopted:** Flask blueprints/app factory, table renames (`time_segments`), dependency pinning, or a full restructure.
