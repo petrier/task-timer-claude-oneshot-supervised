@@ -10,10 +10,10 @@ In the end of README is a [list of features/improvements](#improvements-adopted-
 
 ## Baselines
 
-| Reference                   | Location                                                                                                                                                      | Purpose                                                                                                                                                      |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Reference                   | Location                                                                                                                                                      | Purpose                                                                                                                                                             |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Original monolith** | [`snapshot/monolith`](https://github.com/petrier/Task-Timer-V1/tree/snapshot/monolith)                                                                       | This is the frozen pre-refactor state of the Task Timer app [`Task-Timer-V1`](https://github.com/petrier/Task-Timer-V1). The app has since been developed further. |
-| **Pre-agentic spec**  | [`Starting point commit for the agentic run`](https://github.com/petrier/task-timer-claude-oneshot-supervised/tree/24de69110062388fbb2ca9e5cbc82310ed54b9ba) | Exact inputs before the agent planned or wrote application code. Also acts as a revert point.                                                              |
+| **Pre-agentic spec**  | [`Starting point commit for the agentic run`](https://github.com/petrier/task-timer-claude-oneshot-supervised/tree/24de69110062388fbb2ca9e5cbc82310ed54b9ba) | Exact inputs before the agent planned or wrote application code. Also acts as a revert point.                                                                     |
 
 The monolith snapshot is the **comparison** baseline that can be used as reference.
 The pre-agentic specs and guardrails commit includes the foundation of all instructions for the agent.
@@ -108,8 +108,8 @@ per-command-approved work; it is not one for unattended runs.
 | Layer         | Choice                                                            |
 | ------------- | ----------------------------------------------------------------- |
 | Runtime       | Python 3.9+ (3.11.2 in the build environment)                     |
-| Web framework | Flask 3.1.3 — the **only** third-party runtime dependency   |
-| Database      | SQLite via the standard-library `sqlite3` module                 |
+| Web framework | Flask 3.1.3 — the **only** third-party runtime dependency  |
+| Database      | SQLite via the standard-library `sqlite3` module                |
 | Views         | Server-rendered Jinja templates                                   |
 | Timer client  | ~250 lines of vanilla JS; no framework, no bundler, no build step |
 
@@ -244,3 +244,10 @@ Kept the monolith’s stack and UX, but pulled over **invariants and data-layer 
 * **Small robustness fixes:** **end task** saves a running segment server-side before totaling; task delete is a single `DELETE` (CASCADE handles entries).
 
 **Not adopted:** Flask blueprints/app factory, table renames (`time_segments`), dependency pinning, or a full restructure.
+
+
+## License
+
+Copyright © 2026 Petri Ilmari Hoffrén (formerly Ruikka). All rights reserved.
+
+The source is public for viewing only. Beyond what GitHub's Terms of Service allow (viewing and forking on GitHub), no permission is granted to use, copy, modify, or distribute it.
